@@ -388,8 +388,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
 <header class="top">
   <div class="wrap">
     <p class="eyebrow">MGI推定アプリ ／ IMAGE_TOO_SMALL 基準づくり</p>
-    <h1>インカメラ解像度チェック <span class="ver">Ver.3</span></h1>
-    <p class="lead">本番と同じ <code>getUserMedia</code> → Canvas → JPEG（品質1.0）の方法で撮影し、このスマートフォンのカメラ（インカメラ／外カメラ）で実際に何pxの画像が得られるかを測ります。Ver.3 では、口元の 1920×1080 px の範囲も別の画像として保存します。</p>
+    <h1>内カメラ/外カメラ解像度チェック <span class="ver">V1</span></h1>
+    <p class="lead">本番と同じ <code>getUserMedia</code> → Canvas → JPEG（品質1.0）の方法で撮影し、このスマートフォンのカメラ（内カメラ／外カメラ）で実際に何pxの画像が得られるかを測ります。V1 では、口元の 1920×1080 px の範囲も別の画像として保存します。</p>
   </div>
 </header>
 
@@ -428,7 +428,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
     <div>
       <div class="group-label" id="facingLabel">使うカメラ</div>
       <div class="seg" role="radiogroup" aria-labelledby="facingLabel">
-        <label><input type="radio" name="facing" id="facingUser" value="user" checked><span>インカメラ</span></label>
+        <label><input type="radio" name="facing" id="facingUser" value="user" checked><span>内カメラ</span></label>
         <label><input type="radio" name="facing" id="facingEnv" value="environment"><span>外カメラ</span></label>
       </div>
       <p class="hint" style="margin-top:6px">カメラの起動中に切り替えると、選んだカメラで自動的に起動し直します。撮影画面のボタンでも切り替えられます。</p>
@@ -584,13 +584,13 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
     const el = document.querySelector('input[name="cd"]:checked');
     return el ? parseInt(el.value, 10) : 0;
   }
-  const camName = (f) => (f === 'environment' ? '外カメラ' : 'インカメラ');
+  const camName = (f) => (f === 'environment' ? '外カメラ' : '内カメラ');
   function selectedFacing() {
     const el = document.querySelector('input[name="facing"]:checked');
     return el && el.value === 'environment' ? 'environment' : 'user';
   }
   function refreshFacingUI() {
-    $('flipBtn').textContent = selectedFacing() === 'user' ? '外カメラに切り替え' : 'インカメラに切り替え';
+    $('flipBtn').textContent = selectedFacing() === 'user' ? '外カメラに切り替え' : '内カメラに切り替え';
   }
   function setFacingEnabled(on) {
     document.querySelectorAll('input[name="facing"]').forEach((el) => { el.disabled = !on; });
@@ -679,7 +679,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
     const ox = vr.left - stageRect.left + (vr.width - dw) / 2;
     const oy = vr.top - stageRect.top + (vr.height - dh) / 2;
     const r = cropRect(vw, vh);
-    const mx = startFacing === 'user' ? vw - r.x - r.w : r.x; // インカメラのプレビューは左右反転して表示している
+    const mx = startFacing === 'user' ? vw - r.x - r.w : r.x; // 内カメラのプレビューは左右反転して表示している
     el.style.left = (ox + mx * sc) + 'px';
     el.style.top = (oy + r.y * sc) + 'px';
     el.style.width = (r.w * sc) + 'px';
@@ -1232,8 +1232,8 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
         '<ul class="causes">' +
         '<li>ブラウザが扱うカメラ映像（ストリーム）は動画用で、解像度の上限はカメラアプリで撮る静止画より低いことが多いです。カメラアプリで12MPの写真が撮れる端末でも、映像はフルHD（1920×1080）前後が上限ということがあります。</li>' +
         (rec.cameraMode === 'environment'
-          ? '<li>外カメラはインカメラより高画素なことが多いですが、ブラウザが返す映像の上限は端末やブラウザごとに決まっていて、カメラアプリの写真ほどの解像度にならないことがあります。</li>'
-          : '<li>インカメラは、アウトカメラよりセンサーの画素数も映像の上限も低いのが一般的です。</li>') +
+          ? '<li>外カメラは内カメラより高画素なことが多いですが、ブラウザが返す映像の上限は端末やブラウザごとに決まっていて、カメラアプリの写真ほどの解像度にならないことがあります。</li>'
+          : '<li>内カメラは、外カメラよりセンサーの画素数も映像の上限も低いのが一般的です。</li>') +
         '<li>width / height の ideal は「希望」です。ブラウザはエラーにせず、対応できる近い値を選ぶため、黙って小さい解像度になります。</li>' +
         '<li>縦に持つと、映像の幅と高さが入れ替わって返ることがあります。本番では回転補正をしないので、向きが逆だと不足と判定されます。</li>' +
         '<li>getCapabilities() の上限は目安です。フレームレートや縦横比との兼ね合いで、実際にはそれより小さくなることがあります。</li>' +
@@ -1331,7 +1331,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); margin: 6px 0 0;
     return new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' });
   }
   function makeJson() {
-    return JSON.stringify({ exportedAt: new Date().toISOString(), tool: 'インカメラ解像度チェック Ver.3', records: log }, null, 2);
+    return JSON.stringify({ exportedAt: new Date().toISOString(), tool: '内カメラ/外カメラ解像度チェック V1', records: log }, null, 2);
   }
 
   function downloadBlob(blob, name) {
