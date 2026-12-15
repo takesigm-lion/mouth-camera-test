@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>口元撮影テスト（探索）v3</title>
+<title>口元撮影テスト（探索）v2</title>
 <style>
 /* 構成：準備 → 撮影（自由に何枚でも）→ 結果・共有 の3画面。アンケートはなし。
    評価者に見せる画面には、開発用の数字を出さない。開発用の情報は
@@ -124,7 +124,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); }
 .stage video { display: block; width: 100%; max-height: 46vh; object-fit: contain; transform: scaleX(-1); }
 .stage.unmirrored video { transform: none; }
 .crop-frame { position: absolute; border: 2px dashed rgba(255, 255, 255, .95); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(8, 16, 18, .42); pointer-events: none; }
-.crop-frame .guide { position: absolute; left: 10%; top: 8%; width: 80%; height: 84%; object-fit: contain; opacity: .92; filter: drop-shadow(0 0 2px rgba(0, 0, 0, .65)); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.crop-frame .guide { position: absolute; left: 10%; top: 8%; width: 80%; height: 84%; object-fit: contain; opacity: .42; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .35)); pointer-events: none; -webkit-user-select: none; user-select: none; }
 .crop-frame.short { border-color: var(--bad-line); }
 .crop-frame span { position: absolute; left: 50%; top: -13px; transform: translateX(-50%); font-size: .76rem; font-weight: 700; letter-spacing: .04em; color: #16242B; background: rgba(255, 255, 255, .96); padding: 2px 12px; border-radius: 999px; white-space: nowrap; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 16px; text-align: center; background: var(--stage); color: rgba(255,255,255,.82); font-size: .92rem; }
@@ -378,8 +378,8 @@ table { border-collapse: collapse; width: 100%; }
   const stampName = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   const mb = (bytes) => (bytes / 1048576).toFixed(1);
 
-  const TOOL = '口元撮影テスト（探索）v3';
-  const KEY = { cfg: 'sx3-cfg', debug: 'sx3-debug', who: 'sx3-who', device: 'sx3-device', os: 'sx3-os', note: 'sx3-note' };
+  const TOOL = '口元撮影テスト（探索）v2';
+  const KEY = { cfg: 'sx2-cfg', debug: 'sx2-debug', who: 'sx2-who', device: 'sx2-device', os: 'sx2-os', note: 'sx2-note' };
   const DEFAULT_CFG = { tw: 1925, th: 3024, cw: 1920, ch: 1080, cropPos: 70, trySwap: true, zoomX: 1.7, timer: false };
   const COUNTDOWN_SEC = 3;
   const MAX_SHOTS = 24;
@@ -446,7 +446,7 @@ table { border-collapse: collapse; width: 100%; }
     open() {
       return new Promise((resolve) => {
         try {
-          const rq = indexedDB.open('sx3-explore', 1);
+          const rq = indexedDB.open('sx2-explore', 1);
           rq.onupgradeneeded = () => { rq.result.createObjectStore('shots', { keyPath: 'id' }); };
           rq.onsuccess = () => { this.db = rq.result; resolve(true); };
           rq.onerror = () => resolve(false);
@@ -1016,7 +1016,7 @@ table { border-collapse: collapse; width: 100%; }
   }
   function buildReport(list, base) {
     return {
-      schema: 'mouth-explore/3', tool: TOOL, exportedAt: new Date().toISOString(),
+      schema: 'mouth-explore/2', tool: TOOL, exportedAt: new Date().toISOString(),
       tester: testerInfo(), env: envInfo(), config: Object.assign({}, cfg),
       shots: list.map((s, i) => Object.assign({ index: i + 1, photoFile: photoName(base, i + 1, s.meta) }, s.meta)),
       events: events.filter((e) => e.type !== 'screen').slice(-120)
@@ -1047,7 +1047,7 @@ table { border-collapse: collapse; width: 100%; }
   async function doShare(list) {
     const msg = $('shareMsg');
     if (!list.length) { msg.textContent = '共有する写真がありません。'; return; }
-    const base = `mouth-explore-v3_${stampName(new Date())}`;
+    const base = `mouth-explore-v2_${stampName(new Date())}`;
     const rep = buildReport(list, base);
     const jsonStr = JSON.stringify(rep, null, 2);
     const summary = buildSummary(rep);
@@ -1074,14 +1074,14 @@ table { border-collapse: collapse; width: 100%; }
   async function copyReportText() {
     const msg = $('shareMsg');
     if (!shots.length) return;
-    const rep = buildReport(shots, `mouth-explore-v3_${stampName(new Date())}`);
+    const rep = buildReport(shots, `mouth-explore-v2_${stampName(new Date())}`);
     const text = buildSummary(rep) + '\n\n--- 開発用データ（JSON）---\n' + JSON.stringify(rep, null, 2);
     try { await navigator.clipboard.writeText(text); msg.textContent = '結果をコピーしました。メッセージなどに貼り付けて送ってください（写真は含まれません）。'; }
     catch (e) { msg.textContent = 'コピーできませんでした。'; }
   }
   async function savePhoto(s) {
     const i = shots.indexOf(s);
-    const name = photoName(`mouth-explore-v3_${stampName(new Date(s.meta.at))}`, i + 1, s.meta);
+    const name = photoName(`mouth-explore-v2_${stampName(new Date(s.meta.at))}`, i + 1, s.meta);
     let file = null; try { file = new File([s.blob], name, { type: 'image/jpeg' }); } catch (e) { file = null; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
@@ -1199,7 +1199,7 @@ table { border-collapse: collapse; width: 100%; }
     catch (e) { el.textContent = 'コピーできませんでした。'; }
   }
   function allDebugJson() {
-    const base = `mouth-explore-v3_${stampName(new Date())}`;
+    const base = `mouth-explore-v2_${stampName(new Date())}`;
     return JSON.stringify(buildReport(shots, base), null, 2);
   }
 
