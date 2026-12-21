@@ -821,9 +821,9 @@ table { border-collapse: collapse; width: 100%; }
   function positionOverlay() {
     const el = $('cropFrame');
     const vw = video.videoWidth, vh = video.videoHeight;
-    if (!track || !vw || !vh || !stage.getClientRects().length) { el.hidden = true; return; }
+    if (!track || !vw || !vh || !stage.getClientRects().length) { el.hidden = true; placeFsBtn(); return; }
     const sr = stage.getBoundingClientRect(), vr = video.getBoundingClientRect();
-    if (!vr.width || !vr.height) { el.hidden = true; return; }
+    if (!vr.width || !vr.height) { el.hidden = true; placeFsBtn(); return; }
     const sc = Math.min(vr.width / vw, vr.height / vh);
     const ox = vr.left - sr.left + (vr.width - vw * sc) / 2, oy = vr.top - sr.top + (vr.height - vh * sc) * (cfg.pvY / 100);
     const r = cropRect(vw, vh);
@@ -833,6 +833,37 @@ table { border-collapse: collapse; width: 100%; }
     el.classList.toggle('short', debugOn && !r.full);
     el.querySelector('span').textContent = debugOn ? `口元 ${r.w}×${r.h}${r.full ? '' : '（画像が枠より小さい）'}` : '歯を線に合わせる';
     el.hidden = false;
+    placeFsBtn();
+  }
+  // 全画面ボタンを点線枠（とラベル・HUD・全画面時の操作パネル）に重ならない位置へ置く
+  function placeFsBtn() {
+    const b = $('fsBtn'), el = $('cropFrame');
+    b.style.left = b.style.top = b.style.right = '';
+    if (el.hidden) return;
+    const sr = stage.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const bw = br.width, bh = br.height, m = 12, gap = 8;
+    const rel = r => ({ l: r.left - sr.left, t: r.top - sr.top, r: r.right - sr.left, b: r.bottom - sr.top });
+    const fr = rel(el.getBoundingClientRect()), lr = rel(el.querySelector('span').getBoundingClientRect());
+    const obs = [{ l: Math.min(fr.l, lr.l) - gap, t: Math.min(fr.t, lr.t) - gap, r: Math.max(fr.r, lr.r) + gap, b: fr.b + gap }];
+    const hud = $('hud');
+    if (!hud.hidden) obs.push(rel(hud.getBoundingClientRect()));
+    if (document.body.classList.contains('fs')) obs.push(rel(document.querySelector('.shoot-side').getBoundingClientRect()));
+    const W = sr.width, H = sr.height, cx = (fr.l + fr.r - bw) / 2, cy = (fr.t + fr.b - bh) / 2;
+    const overlap = (x, y) => obs.reduce((s, o) => s + Math.max(0, Math.min(x + bw, o.r) - Math.max(x, o.l)) * Math.max(0, Math.min(y + bh, o.b) - Math.max(y, o.t)), 0);
+    if (!overlap(br.left - sr.left, br.top - sr.top)) return;
+    const cands = [
+      [W - m - bw, m], [m, m], [W - m - bw, H - m - bh], [m, H - m - bh],
+      [fr.r - bw, obs[0].t - bh], [cx, obs[0].t - bh], [fr.r - bw, obs[0].b], [cx, obs[0].b],
+      [obs[0].r, fr.t], [obs[0].r, cy], [obs[0].l - bw, fr.t], [obs[0].l - bw, cy]
+    ];
+    let best = null, bestOv = Infinity;
+    for (let [x, y] of cands) {
+      x = Math.max(m, Math.min(x, W - m - bw)); y = Math.max(m, Math.min(y, H - m - bh));
+      const ov = overlap(x, y);
+      if (ov < bestOv) { best = [x, y]; bestOv = ov; if (!ov) break; }
+    }
+    if (!best) return;
+    b.style.right = 'auto'; b.style.left = best[0] + 'px'; b.style.top = best[1] + 'px';
   }
   video.addEventListener('resize', positionOverlay);
   video.addEventListener('loadedmetadata', positionOverlay);
