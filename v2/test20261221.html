@@ -157,26 +157,6 @@ details.opt[open] { background: var(--surface); }
 .shutter:disabled { opacity: .4; cursor: not-allowed; }
 .shutter:not(:disabled):active span { transform: scale(.93); }
 .shoot-caption { font-size: .84rem; color: var(--muted); text-align: center; }
-.fs-btn { position: absolute; right: 10px; top: 10px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 13px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .35); background: var(--overlay-bg); color: #fff; font: inherit; font-size: .8rem; font-weight: 700; letter-spacing: .04em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.fs-btn svg { width: 18px; height: 18px; flex: none; }
-/* 全画面モード：映像を画面いっぱいに広げ、操作ボタンを上に重ねる */
-body.fs { overflow: hidden; }
-body.fs .stage { position: fixed; inset: 0; z-index: 20; border-radius: 0; min-height: 0; }
-body.fs .stage video { width: 100%; height: 100%; max-height: none; }
-body.fs .fs-btn { top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); }
-body.fs .hud { top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
-body.fs #camNotice { position: fixed; z-index: 21; top: calc(env(safe-area-inset-top, 0px) + 62px); left: 12px; right: 12px; }
-body.fs .shoot-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; grid-template-columns: 1fr 1fr; gap: 12px; padding: 48px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(14px, env(safe-area-inset-left, 0px)); background: linear-gradient(to top, rgba(8, 16, 18, .78) 55%, rgba(8, 16, 18, 0)); }
-body.fs .shoot-side > .fs-hide { display: none; }
-body.fs .shoot-row, body.fs #shootMsg { grid-column: 1 / -1; }
-body.fs .shoot-side .group-label, body.fs .shoot-caption, body.fs .stylenote { color: rgba(255, 255, 255, .88); }
-body.fs .shoot-side .seg span { padding: 9px 2px; font-size: .82rem; }
-@media (orientation: landscape) and (max-height: 620px) {
-  body.fs .shoot-side { left: auto; top: 0; width: min(280px, 38vw); grid-template-columns: 1fr; align-content: center; overflow-y: auto; padding-top: calc(env(safe-area-inset-top, 0px) + 64px); background: linear-gradient(to left, rgba(8, 16, 18, .78) 60%, rgba(8, 16, 18, 0)); padding-left: 36px; }
-  body.fs .shoot-view { position: static; }
-  body.fs .fs-btn { right: auto; left: calc(env(safe-area-inset-left, 0px) + 12px); }
-  body.fs .hud { top: calc(env(safe-area-inset-top, 0px) + 60px); }
-}
 
 /* ---- tried patterns / tray ---- */
 .patterns { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -235,7 +215,7 @@ table { border-collapse: collapse; width: 100%; }
 .asst-sub { font-size: .8rem; color: var(--muted); margin: 0; }
 .confirm-thumb { width: 100%; border-radius: var(--r-md); display: block; background: var(--stage); }
 
-#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-size: .86rem; line-height: 1.6; z-index: 30; }
+#toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); transform: translateX(-50%); max-width: calc(100vw - 32px); background: var(--ink); color: var(--bg); padding: 11px 18px; border-radius: 14px; font-size: .86rem; line-height: 1.6; z-index: 10; }
 @media (prefers-reduced-motion: reduce) { .flash.on, .screen { animation: none; } .btn, .shutter, .shutter span { transition: none; } }
 </style>
 </head>
@@ -306,11 +286,6 @@ table { border-collapse: collapse; width: 100%; }
             <div class="loading" id="loading">カメラを準備しています…</div>
             <div class="countdown" id="countdown" hidden></div>
             <div class="flash" id="flash"></div>
-            <button type="button" class="fs-btn" id="fsBtn" aria-pressed="false" aria-label="全画面で撮影">
-              <svg class="fs-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
-              <svg class="fs-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
-              <span class="fs-label">全画面</span>
-            </button>
           </div>
           <div id="camNotice" class="banner warn" hidden></div>
         </div>
@@ -334,13 +309,13 @@ table { border-collapse: collapse; width: 100%; }
           </div>
           <div id="shootMsg" class="banner bad" hidden></div>
 
-          <div class="fs-hide">
+          <div>
             <div class="group-label">試したパターン</div>
             <div class="patterns" id="patternsShoot"></div>
           </div>
-          <div class="tray fs-hide" id="tray" aria-label="撮った写真"></div>
+          <div class="tray" id="tray" aria-label="撮った写真"></div>
 
-          <div class="actions fs-hide">
+          <div class="actions">
             <button type="button" class="btn primary grow" id="toResultsBtn" disabled>結果を見る・共有する</button>
             <button type="button" class="btn small" id="backBtn">やめてもどる</button>
           </div>
@@ -576,23 +551,8 @@ table { border-collapse: collapse; width: 100%; }
     });
     window.scrollTo(0, 0);
     dlog('screen', name);
-    applyFs();
     requestAnimationFrame(positionOverlay);
   }
-  // 全画面モード（撮影画面のときだけ効く。確認画面から戻ったときも維持する）
-  let fsOn = false;
-  function applyFs() {
-    const on = fsOn && curScreen === 'shoot';
-    if (document.body.classList.contains('fs') === on) return;
-    document.body.classList.toggle('fs', on);
-    const b = $('fsBtn');
-    b.setAttribute('aria-pressed', String(on));
-    b.setAttribute('aria-label', on ? '全画面を終了' : '全画面で撮影');
-    b.querySelector('.fs-label').textContent = on ? '元に戻す' : '全画面';
-    b.querySelector('.fs-on').hidden = on; b.querySelector('.fs-off').hidden = !on;
-    requestAnimationFrame(positionOverlay);
-  }
-  function setFs(on) { fsOn = on; applyFs(); dlog('view', on ? 'fullscreen on' : 'fullscreen off'); }
   let toastTimer = null;
   function toast(text) {
     const el = $('toast');
@@ -821,9 +781,9 @@ table { border-collapse: collapse; width: 100%; }
   function positionOverlay() {
     const el = $('cropFrame');
     const vw = video.videoWidth, vh = video.videoHeight;
-    if (!track || !vw || !vh || !stage.getClientRects().length) { el.hidden = true; placeFsBtn(); return; }
+    if (!track || !vw || !vh || stage.offsetParent === null) { el.hidden = true; return; }
     const sr = stage.getBoundingClientRect(), vr = video.getBoundingClientRect();
-    if (!vr.width || !vr.height) { el.hidden = true; placeFsBtn(); return; }
+    if (!vr.width || !vr.height) { el.hidden = true; return; }
     const sc = Math.min(vr.width / vw, vr.height / vh);
     const ox = vr.left - sr.left + (vr.width - vw * sc) / 2, oy = vr.top - sr.top + (vr.height - vh * sc) * (cfg.pvY / 100);
     const r = cropRect(vw, vh);
@@ -833,37 +793,6 @@ table { border-collapse: collapse; width: 100%; }
     el.classList.toggle('short', debugOn && !r.full);
     el.querySelector('span').textContent = debugOn ? `口元 ${r.w}×${r.h}${r.full ? '' : '（画像が枠より小さい）'}` : '歯を線に合わせる';
     el.hidden = false;
-    placeFsBtn();
-  }
-  // 全画面ボタンを点線枠（とラベル・HUD・全画面時の操作パネル）に重ならない位置へ置く
-  function placeFsBtn() {
-    const b = $('fsBtn'), el = $('cropFrame');
-    b.style.left = b.style.top = b.style.right = '';
-    if (el.hidden) return;
-    const sr = stage.getBoundingClientRect(), br = b.getBoundingClientRect();
-    const bw = br.width, bh = br.height, m = 12, gap = 8;
-    const rel = r => ({ l: r.left - sr.left, t: r.top - sr.top, r: r.right - sr.left, b: r.bottom - sr.top });
-    const fr = rel(el.getBoundingClientRect()), lr = rel(el.querySelector('span').getBoundingClientRect());
-    const obs = [{ l: Math.min(fr.l, lr.l) - gap, t: Math.min(fr.t, lr.t) - gap, r: Math.max(fr.r, lr.r) + gap, b: fr.b + gap }];
-    const hud = $('hud');
-    if (!hud.hidden) obs.push(rel(hud.getBoundingClientRect()));
-    if (document.body.classList.contains('fs')) obs.push(rel(document.querySelector('.shoot-side').getBoundingClientRect()));
-    const W = sr.width, H = sr.height, cx = (fr.l + fr.r - bw) / 2, cy = (fr.t + fr.b - bh) / 2;
-    const overlap = (x, y) => obs.reduce((s, o) => s + Math.max(0, Math.min(x + bw, o.r) - Math.max(x, o.l)) * Math.max(0, Math.min(y + bh, o.b) - Math.max(y, o.t)), 0);
-    if (!overlap(br.left - sr.left, br.top - sr.top)) return;
-    const cands = [
-      [W - m - bw, m], [m, m], [W - m - bw, H - m - bh], [m, H - m - bh],
-      [fr.r - bw, obs[0].t - bh], [cx, obs[0].t - bh], [fr.r - bw, obs[0].b], [cx, obs[0].b],
-      [obs[0].r, fr.t], [obs[0].r, cy], [obs[0].l - bw, fr.t], [obs[0].l - bw, cy]
-    ];
-    let best = null, bestOv = Infinity;
-    for (let [x, y] of cands) {
-      x = Math.max(m, Math.min(x, W - m - bw)); y = Math.max(m, Math.min(y, H - m - bh));
-      const ov = overlap(x, y);
-      if (ov < bestOv) { best = [x, y]; bestOv = ov; if (!ov) break; }
-    }
-    if (!best) return;
-    b.style.right = 'auto'; b.style.left = best[0] + 'px'; b.style.top = best[1] + 'px';
   }
   video.addEventListener('resize', positionOverlay);
   video.addEventListener('loadedmetadata', positionOverlay);
@@ -1705,8 +1634,6 @@ table { border-collapse: collapse; width: 100%; }
   $('startBtn').addEventListener('click', onStart);
   $('shootBtn').addEventListener('click', onShutter);
   $('backBtn').addEventListener('click', backToIntro);
-  $('fsBtn').addEventListener('click', () => setFs(!fsOn));
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && fsOn && curScreen === 'shoot') setFs(false); });
   $('toResultsBtn').addEventListener('click', toResults);
   $('moreBtn').addEventListener('click', backToShoot);
   document.querySelectorAll('input[name="selFacing"], input[name="selStyle"]').forEach((r) => r.addEventListener('change', onSelChange));
