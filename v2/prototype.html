@@ -141,6 +141,8 @@ details.opt summary { color: var(--muted); font-weight: 600; font-size: .86rem; 
 details.opt[open] { background: var(--surface); }
 .pat.sub { font-weight: 500; border-style: dashed; }
 .pat-gap { align-self: center; font-size: .72rem; color: var(--muted); margin-left: 4px; }
+/* 撮影画面時はカメラを画面幅いっぱいに */
+.screen[data-screen="shoot"] { max-width: none; }
 /* スマートフォンを横向きに持ったとき：左に映像、右に操作 */
 @media (orientation: landscape) and (max-height: 620px) {
   .wrap { max-width: 980px; }
