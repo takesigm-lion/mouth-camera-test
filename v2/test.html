@@ -161,21 +161,18 @@ details.opt[open] { background: var(--surface); }
 .fs-btn svg { width: 18px; height: 18px; flex: none; }
 /* 全画面モード：映像を画面いっぱいに広げ、操作ボタンを上に重ねる */
 body.fs { overflow: hidden; }
-body.fs { background: var(--stage); }
-/* 操作パネルの分だけ映像を縮め、ボタンが点線枠に重ならないようにする（--fs-side-h/w は JS で計測） */
-body.fs .stage { position: fixed; inset: 0; bottom: var(--fs-side-h, 0px); z-index: 20; border-radius: 0; min-height: 0; }
+body.fs .stage { position: fixed; inset: 0; z-index: 20; border-radius: 0; min-height: 0; }
 body.fs .stage video { width: 100%; height: 100%; max-height: none; }
 body.fs .fs-btn { top: calc(env(safe-area-inset-top, 0px) + 12px); right: calc(env(safe-area-inset-right, 0px) + 12px); }
 body.fs .hud { top: calc(env(safe-area-inset-top, 0px) + 12px); left: calc(env(safe-area-inset-left, 0px) + 12px); }
 body.fs #camNotice { position: fixed; z-index: 21; top: calc(env(safe-area-inset-top, 0px) + 62px); left: 12px; right: 12px; }
-body.fs .shoot-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(14px, env(safe-area-inset-left, 0px)); background: var(--stage); }
+body.fs .shoot-side { position: fixed; left: 0; right: 0; bottom: 0; z-index: 21; grid-template-columns: 1fr 1fr; gap: 12px; padding: 48px max(14px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 16px) max(14px, env(safe-area-inset-left, 0px)); background: linear-gradient(to top, rgba(8, 16, 18, .78) 55%, rgba(8, 16, 18, 0)); }
 body.fs .shoot-side > .fs-hide { display: none; }
 body.fs .shoot-row, body.fs #shootMsg { grid-column: 1 / -1; }
 body.fs .shoot-side .group-label, body.fs .shoot-caption, body.fs .stylenote { color: rgba(255, 255, 255, .88); }
 body.fs .shoot-side .seg span { padding: 9px 2px; font-size: .82rem; }
 @media (orientation: landscape) and (max-height: 620px) {
-  body.fs .shoot-side { left: auto; top: 0; width: min(280px, 38vw); grid-template-columns: 1fr; align-content: center; overflow-y: auto; padding-top: calc(env(safe-area-inset-top, 0px) + 64px); background: var(--stage); padding-left: 16px; }
-  body.fs .stage { bottom: 0; right: var(--fs-side-w, 0px); }
+  body.fs .shoot-side { left: auto; top: 0; width: min(280px, 38vw); grid-template-columns: 1fr; align-content: center; overflow-y: auto; padding-top: calc(env(safe-area-inset-top, 0px) + 64px); background: linear-gradient(to left, rgba(8, 16, 18, .78) 60%, rgba(8, 16, 18, 0)); padding-left: 36px; }
   body.fs .shoot-view { position: static; }
   body.fs .fs-btn { right: auto; left: calc(env(safe-area-inset-left, 0px) + 12px); }
   body.fs .hud { top: calc(env(safe-area-inset-top, 0px) + 60px); }
@@ -593,16 +590,8 @@ table { border-collapse: collapse; width: 100%; }
     b.setAttribute('aria-label', on ? '全画面を終了' : '全画面で撮影');
     b.querySelector('.fs-label').textContent = on ? '元に戻す' : '全画面';
     b.querySelector('.fs-on').hidden = on; b.querySelector('.fs-off').hidden = !on;
-    measureFsSide();
     requestAnimationFrame(positionOverlay);
   }
-  function measureFsSide() {
-    const st = document.body.style;
-    if (!document.body.classList.contains('fs')) { st.removeProperty('--fs-side-h'); st.removeProperty('--fs-side-w'); return; }
-    const r = document.querySelector('.shoot-side').getBoundingClientRect();
-    st.setProperty('--fs-side-h', Math.ceil(r.height) + 'px'); st.setProperty('--fs-side-w', Math.ceil(r.width) + 'px');
-  }
-  if ('ResizeObserver' in window) new ResizeObserver(measureFsSide).observe(document.querySelector('.shoot-side'));
   function setFs(on) { fsOn = on; applyFs(); dlog('view', on ? 'fullscreen on' : 'fullscreen off'); }
   let toastTimer = null;
   function toast(text) {
