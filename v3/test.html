@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>口元撮影テスト（探索）v2</title>
+<title>口元撮影テスト（探索）v3</title>
 <style>
 /* 構成：準備 → 撮影（自由に何枚でも）→ 結果・共有 の3画面。アンケートはなし。
    評価者に見せる画面には、開発用の数字を出さない。開発用の情報は
@@ -425,7 +425,7 @@ table { border-collapse: collapse; width: 100%; }
         <label class="check" for="judgeShowChk"><input type="checkbox" id="judgeShowChk"><span>判定を参加者にも出す<span class="hint" style="display:block">ONにすると、撮影後の確認画面と結果の画面に判定が出ます（初期値はOFF）</span></span></label>
         <div><div class="group-label" id="asZoomL">「離れて撮る」の倍率</div>
           <div class="seg sm" role="radiogroup" aria-labelledby="asZoomL">
-            <label><input type="radio" name="asZoom" value="1.0"><span>1.0</span></label><label><input type="radio" name="asZoom" value="1.3"><span>1.3</span></label><label><input type="radio" name="asZoom" value="1.5"><span>1.5</span></label><label><input type="radio" name="asZoom" value="1.7"><span>1.7</span></label><label><input type="radio" name="asZoom" value="2.0"><span>2.0</span></label>
+            <label><input type="radio" name="asZoom" value="1.0"><span>1.0</span></label><label><input type="radio" name="asZoom" value="1.3"><span>1.3</span></label><label><input type="radio" name="asZoom" value="1.5"><span>1.5</span></label><label><input type="radio" name="asZoom" value="2.0"><span>2.0</span></label><label><input type="radio" name="asZoom" value="3.4"><span>3.4</span></label>
           </div>
           <p class="asst-sub" id="asZoomInfo" style="margin-top:6px"></p></div>
         <div><div class="group-label" id="asOrientL">向き（要求する画像の向き）</div>
@@ -518,13 +518,13 @@ table { border-collapse: collapse; width: 100%; }
   const stampName = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
   const mb = (bytes) => (bytes / 1048576).toFixed(1);
 
-  const TOOL = '口元撮影テスト（探索）v2';
+  const TOOL = '口元撮影テスト（探索）v3';
   const KEY = { cfg: 'sx2-cfg', debug: 'sx2-debug', who: 'sx2-who', device: 'sx2-device', os: 'sx2-os', note: 'sx2-note', photos: 'sx2-photos', presets: 'sx2-presets', judge: 'sx2-judge' };
   const REQ_W = 1920, REQ_H = 1080;   // 絶対条件：口元の実画素（補間なし）
-  const DEFAULT_CFG = { tw: 1925, th: 3024, cw: 1920, ch: 1080, cropPos: 70, cropPosL: 50, trySwap: true, zoomX: 1.7, timerSec: 0, orient: 'auto', mirror: 'auto', pvH: 0, pvY: 50, gSize: 80, gOp: 42 };
+  const DEFAULT_CFG = { tw: 1925, th: 3024, cw: 1920, ch: 1080, cropPos: 70, cropPosL: 50, trySwap: true, zoomX: 3.4, timerSec: 0, orient: 'auto', mirror: 'auto', pvH: 0, pvY: 50, gSize: 80, gOp: 42 };
   const MAX_SHOTS = 24;
   let cfg = Object.assign({}, DEFAULT_CFG);
-  try { const st = JSON.parse(lsGet(KEY.cfg, '{}')); Object.assign(cfg, st); if (st.timer && st.timerSec == null) cfg.timerSec = 3; } catch (e) { /* use defaults */ }
+  try { const st = JSON.parse(lsGet(KEY.cfg, '{}')); Object.assign(cfg, st); if (st.zoomX === 1.7) cfg.zoomX = 3.4; if (st.timer && st.timerSec == null) cfg.timerSec = 3; } catch (e) { /* use defaults */ }
   delete cfg.timer;
   let judgeShown = lsGet(KEY.judge, '0') === '1';   // 判定を参加者にも出すか（初期値 OFF）
   const saveCfg = () => lsSet(KEY.cfg, JSON.stringify(cfg));
@@ -1369,7 +1369,7 @@ table { border-collapse: collapse; width: 100%; }
   async function doShare(list) {
     const msg = $('shareMsg');
     if (!list.length) { msg.textContent = '共有する写真がありません。'; return; }
-    const base = `mouth-explore-v2_${stampName(new Date())}`;
+    const base = `mouth-explore-v3_${stampName(new Date())}`;
     const withP = photosOn();
     const rep = buildReport(list, base, withP);
     const jsonStr = JSON.stringify(rep, null, 2);
@@ -1396,14 +1396,14 @@ table { border-collapse: collapse; width: 100%; }
   async function copyReportText() {
     const msg = $('shareMsg');
     if (!shots.length) return;
-    const rep = buildReport(shots, `mouth-explore-v2_${stampName(new Date())}`, false);
+    const rep = buildReport(shots, `mouth-explore-v3_${stampName(new Date())}`, false);
     const text = buildSummary(rep) + '\n\n--- 開発用データ（JSON）---\n' + JSON.stringify(rep, null, 2);
     try { await navigator.clipboard.writeText(text); msg.textContent = '結果をコピーしました。メッセージなどに貼り付けて送ってください（写真は含まれません）。'; }
     catch (e) { msg.textContent = 'コピーできませんでした。'; }
   }
   async function savePhoto(s) {
     const i = shots.indexOf(s);
-    const name = photoName(`mouth-explore-v2_${stampName(new Date(s.meta.at))}`, i + 1, s.meta);
+    const name = photoName(`mouth-explore-v3_${stampName(new Date(s.meta.at))}`, i + 1, s.meta);
     let file = null; try { file = new File([s.blob], name, { type: 'image/jpeg' }); } catch (e) { file = null; }
     if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
@@ -1696,7 +1696,7 @@ table { border-collapse: collapse; width: 100%; }
     catch (e) { el.textContent = 'コピーできませんでした。'; }
   }
   function allDebugJson() {
-    const base = `mouth-explore-v2_${stampName(new Date())}`;
+    const base = `mouth-explore-v3_${stampName(new Date())}`;
     return JSON.stringify(buildReport(shots, base, false), null, 2);
   }
 
