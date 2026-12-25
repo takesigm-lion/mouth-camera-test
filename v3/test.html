@@ -1065,6 +1065,19 @@ table { border-collapse: collapse; width: 100%; }
   }
   function flash() { const f = $('flash'); f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
   const toJpeg = (cv, q) => new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('canvas.toBlob が画像を返しませんでした。'))), 'image/jpeg', q));
+  function fullHdCanvas(source, w, h) {
+    const targetW = w >= h ? 1920 : 1080, targetH = w >= h ? 1080 : 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = targetW; canvas.height = targetH;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('画像のリサンプリングに失敗しました。');
+    const scale = Math.min(targetW / w, targetH / h);
+    const drawW = w * scale, drawH = h * scale;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, targetW, targetH);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, w, h, (targetW - drawW) / 2, (targetH - drawH) / 2, drawW, drawH);
+    return canvas;
+  }
   function decodeDims(blob) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(blob);
@@ -1125,13 +1138,17 @@ table { border-collapse: collapse; width: 100%; }
       canvas.width = vw; canvas.height = vh;        // 映像の実寸そのまま（拡大しない）
       canvas.getContext('2d').drawImage(video, 0, 0, vw, vh);
       const tDraw = performance.now();
-      const blob = await toJpeg(canvas, 1.0);
+      const isApplied34x = run.zoomWant === 3.4 && typeof liveSettings.zoom === 'number' && Math.abs(liveSettings.zoom - 3.4) < 0.05;
+      const photoCanvas = isApplied34x && (vw !== (vw >= vh ? 1920 : 1080) || vh !== (vw >= vh ? 1080 : 1920))
+        ? fullHdCanvas(canvas, vw, vh) : canvas;
+      const blob = await toJpeg(photoCanvas, 1.0);
       const tFull = performance.now();
       const cr = cropRect(vw, vh);
       const tw = 640, th = Math.max(1, Math.round(640 * cr.h / cr.w));      // 一覧用の小さな口元画像
       const tc = document.createElement('canvas'); tc.width = tw; tc.height = th;
       tc.getContext('2d').drawImage(canvas, cr.x, cr.y, cr.w, cr.h, 0, 0, tw, th);
       const thumb = await toJpeg(tc, 0.82);
+      if (photoCanvas !== canvas) photoCanvas.width = photoCanvas.height = 0;
       canvas.width = canvas.height = 0; tc.width = tc.height = 0;           // メモリを早めに手放す
       const tCrop = performance.now();
       flash();
@@ -1161,7 +1178,7 @@ table { border-collapse: collapse; width: 100%; }
         live: { videoW: vw, videoH: vh, settings: liveSettings, fps: fpsNow, readyState: track.readyState,
           settingsOrientationMismatch: liveSettings.width != null && liveSettings.height != null && orientOf(liveSettings.width, liveSettings.height) !== orientOf(vw, vh) },
         orientation: { held: heldNow, setting: cfg.orient, detected: detectLandscape() ? 'landscape' : 'portrait', image: orientOf(iw, ih), mismatch: orientOf(iw, ih) !== 'square' && (orientOf(iw, ih) === 'landscape') !== isLandscapeNow(), screen: screenOrient(), angle: screen.orientation ? screen.orientation.angle : (typeof window.orientation === 'number' ? window.orientation : null), viewport: `${window.innerWidth}x${window.innerHeight}` },
-        image: { w: iw, h: ih, bytes: blob.size, decodedOk: dims.w > 0, canvasW: vw, canvasH: vh },
+        image: { w: iw, h: ih, bytes: blob.size, decodedOk: dims.w > 0, canvasW: vw, canvasH: vh, resizedFrom: photoCanvas !== canvas ? { w: vw, h: vh } : null },
         crop: { x: cr.x, y: cr.y, w: cr.w, h: cr.h, full: cr.full, posPct: cr.pos },
         target: t, meetsTarget: meets(iw, ih, t), coveragePct: coverage(iw, ih, t) * 100,
         timer: { sec: cfg.timerSec, waitedMs: Math.round(tCap - tPress) },
