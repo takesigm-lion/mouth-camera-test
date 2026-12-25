@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light">
-<title>口元撮影テスト（探索）v3</title>
+<title>口元撮影テスト（探索）v3 15:46更新</title>
 <style>
 /* 構成：準備 → 撮影（自由に何枚でも）→ 結果・共有 の3画面。アンケートはなし。
    評価者に見せる画面には、開発用の数字を出さない。開発用の情報は
@@ -516,7 +516,6 @@ table { border-collapse: collapse; width: 100%; }
   const camName = (f) => (f === 'environment' ? '外カメラ' : '内カメラ');
   const p2 = (n) => String(n).padStart(2, '0');
   const stampName = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  const mb = (bytes) => (bytes / 1048576).toFixed(1);
 
   const TOOL = '口元撮影テスト（探索）v3';
   const KEY = { cfg: 'sx2-cfg', debug: 'sx2-debug', who: 'sx2-who', device: 'sx2-device', os: 'sx2-os', note: 'sx2-note', photos: 'sx2-photos', presets: 'sx2-presets', judge: 'sx2-judge' };
@@ -1087,6 +1086,34 @@ table { border-collapse: collapse; width: 100%; }
       img.src = url;
     });
   }
+  function loadImage(blob) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('共有用の写真を読み込めませんでした。')); };
+      img.src = url;
+    });
+  }
+  async function cropForShare(s) {
+    const img = await loadImage(s.blob);
+    const m = s.meta, cr = m.crop;
+    const sourceW = m.image.canvasW || m.live.videoW, sourceH = m.image.canvasH || m.live.videoH;
+    if (![sourceW, sourceH, cr.w, cr.h].every((v) => Number.isFinite(v) && v > 0) ||
+      ![cr.x, cr.y].every((v) => Number.isFinite(v) && v >= 0)) {
+      throw new Error('共有用写真の切り抜き位置を確認できません。');
+    }
+    const scale = Math.min(img.naturalWidth / sourceW, img.naturalHeight / sourceH);
+    const offsetX = (img.naturalWidth - sourceW * scale) / 2, offsetY = (img.naturalHeight - sourceH * scale) / 2;
+    const canvas = document.createElement('canvas');
+    canvas.width = REQ_W; canvas.height = REQ_H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('共有用写真の切り抜きに失敗しました。');
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, offsetX + cr.x * scale, offsetY + cr.y * scale, cr.w * scale, cr.h * scale, 0, 0, REQ_W, REQ_H);
+    try { return await toJpeg(canvas, 1.0); }
+    finally { canvas.width = canvas.height = 0; }
+  }
 
   /* ================= 1920×1080（実画素）の判定 =================
      OK : 口元が 1920×1080、かつ「センサー最大解像度 ÷ 適用された倍率」が、映像の向きで幅1920以上・高さ1080以上
@@ -1263,9 +1290,8 @@ table { border-collapse: collapse; width: 100%; }
   const photosOn = () => { const r = document.querySelector('input[name="photoMode"]:checked'); return !r || r.value === 'with'; };
   function updateSendList() {
     const withP = photosOn();
-    const total = shots.reduce((a, s) => a + s.blob.size, 0);
     let h = '<li>結果の一覧（文章）</li><li>開発チーム用のデータ（ファイル1つ）</li>';
-    h += withP ? `<li>写真 ${shots.length}枚 <small>（約 ${mb(total)} MB）</small></li>` : '<li>写真は付けません</li>';
+    h += withP ? `<li>写真 ${shots.length}枚 <small>（点線枠を${REQ_W}×${REQ_H}に切り抜き）</small></li>` : '<li>写真は付けません</li>';
     $('sendList').innerHTML = h;
   }
   function renderResume() {
@@ -1332,18 +1358,19 @@ table { border-collapse: collapse; width: 100%; }
     };
   }
   const testerInfo = () => ({ name: $('who').value.trim(), device: $('device').value.trim(), os: $('os').value.trim(), note: $('note').value.trim() });
-  function photoName(base, idx, m) {  // 例：base_01_front_port_x1.0_3024x4032.jpeg
+  function photoName(base, idx, m, cropped) {
     const z = m.camera && m.camera.zoom;
     const zl = m.request.zoom === 1 ? 'x1.0' : (z && z.status === 'applied' ? 'x' + fmtZ(z.applied) : 'x' + fmtZ(m.request.zoom) + '-na');
-    const ori = { landscape: 'land', portrait: 'port', square: 'sq' }[heldOf(m)];
-    return `${base}_${p2(idx)}_${m.request.facing === 'user' ? 'front' : 'back'}_${ori}_${zl}_${m.image.w}x${m.image.h}.jpeg`;
+    const ori = cropped ? 'crop' : { landscape: 'land', portrait: 'port', square: 'sq' }[heldOf(m)];
+    const dims = cropped ? `${REQ_W}x${REQ_H}` : `${m.image.w}x${m.image.h}`;
+    return `${base}_${p2(idx)}_${m.request.facing === 'user' ? 'front' : 'back'}_${ori}_${zl}_${dims}.jpeg`;
   }
   function buildReport(list, base, photosAttached) {
     return {
       schema: 'mouth-explore/2', tool: TOOL, exportedAt: new Date().toISOString(), photosAttached: !!photosAttached,
       tester: testerInfo(), env: envInfo(), config: Object.assign({}, cfg), preset: presetInfo(),
       judgmentSummary: judgeCounts(list.map((s) => s.meta.judgment)),
-      shots: list.map((s, i) => Object.assign({ index: i + 1, photoFile: photoName(base, i + 1, s.meta) }, s.meta)),
+      shots: list.map((s, i) => Object.assign({ index: i + 1, photoFile: photoName(base, i + 1, s.meta, photosAttached) }, s.meta)),
       events: events.filter((e) => e.type !== 'screen').slice(-120)
     };
   }
@@ -1366,7 +1393,7 @@ table { border-collapse: collapse; width: 100%; }
     L.push(`端末：${t.device || '（未入力）'}${t.os ? `（${t.os}）` : ''}`);
     L.push(`ブラウザ：${rep.env.browserGuess}`);
     if (t.note) L.push(`メモ：${t.note}`);
-    L.push(`写真：${rep.photosAttached ? '添付あり' : '添付なし'}`);
+    L.push(`写真：${rep.photosAttached ? `点線枠の切り抜き（${REQ_W}×${REQ_H}）を添付` : '添付なし'}`);
     const jc = rep.judgmentSummary;
     L.push('', `撮影 ${rep.shots.length}枚（口元 ${REQ_W}×${REQ_H} の実画素が必須）`);
     L.push(`判定：OK ${jc.ok}枚 ／ 未達 ${jc.notMet}枚（NG ${jc.ng}・判定不可 ${jc.na}）`);
@@ -1374,7 +1401,10 @@ table { border-collapse: collapse; width: 100%; }
     rep.shots.forEach((s) => {
       const z = s.camera && s.camera.zoom;
       const zt = s.request.zoom === 1 ? '' : ` ／ 拡大：${ZSTATUS_JA[z && z.status] || '—'}${z && z.applied != null ? ' ×' + fmtZ(z.applied) : ''}`;
-      L.push(`${s.index}. ${shotTitleFull(s)} → 写真 ${s.image.w}×${s.image.h}（${(s.image.bytes / 1048576).toFixed(1)}MB）／口元 ${s.crop.w}×${s.crop.h} ／ 判定：${judgeText(s.judgment)}${zt}${recText(s.record)}`);
+      const imageText = rep.photosAttached
+        ? `添付 ${REQ_W}×${REQ_H}（撮影画像 ${s.image.w}×${s.image.h}）`
+        : `撮影画像 ${s.image.w}×${s.image.h}（${(s.image.bytes / 1048576).toFixed(1)}MB）`;
+      L.push(`${s.index}. ${shotTitleFull(s)} → ${imageText} ／口元 ${s.crop.w}×${s.crop.h} ／ 判定：${judgeText(s.judgment)}${zt}${recText(s.record)}`);
     });
     return L.join('\n');
   }
@@ -1388,11 +1418,20 @@ table { border-collapse: collapse; width: 100%; }
     if (!list.length) { msg.textContent = '共有する写真がありません。'; return; }
     const base = `mouth-explore-v3_${stampName(new Date())}`;
     const withP = photosOn();
+    let photoBlobs = [];
+    if (withP) {
+      try { photoBlobs = await Promise.all(list.map(cropForShare)); }
+      catch (e) {
+        msg.textContent = '共有用写真の切り抜きに失敗しました。もう一度お試しください。';
+        dlog('error', 'share photo crop: ' + ((e && e.message) || e));
+        return;
+      }
+    }
     const rep = buildReport(list, base, withP);
     const jsonStr = JSON.stringify(rep, null, 2);
     const summary = buildSummary(rep);
     const files = [new File([jsonStr], `${base}.json`, { type: 'application/json' })];
-    if (withP) list.forEach((s, i) => files.push(new File([s.blob], rep.shots[i].photoFile, { type: 'image/jpeg' })));
+    if (withP) list.forEach((s, i) => files.push(new File([photoBlobs[i]], rep.shots[i].photoFile, { type: 'image/jpeg' })));
     dlog('share', `try ${list.length} shots, files=${files.length}`);
     // 1) 共有シート（ファイルつき）
     if (navigator.share && navigator.canShare && navigator.canShare({ files })) {
@@ -1401,7 +1440,8 @@ table { border-collapse: collapse; width: 100%; }
     }
     // 2) 共有シート（文章だけ。技術データも文章にして添える）
     if (navigator.share) {
-      try { await navigator.share({ title: TOOL, text: summary + '\n\n--- 開発用データ（JSON）---\n' + jsonStr }); msg.textContent = '文章だけで共有しました。写真は含まれていないので、各写真の「写真を保存」を使ってください。'; dlog('share', 'ok text'); return; }
+      const textRep = Object.assign({}, rep, { photosAttached: false });
+      try { await navigator.share({ title: TOOL, text: buildSummary(textRep) + '\n\n--- 開発用データ（JSON）---\n' + JSON.stringify(textRep, null, 2) }); msg.textContent = '文章だけで共有しました。写真は含まれていないので、各写真の「写真を保存」を使ってください。'; dlog('share', 'ok text'); return; }
       catch (e) { if (e && e.name === 'AbortError') return; dlog('error', 'share text: ' + ((e && e.name) || '')); }
     }
     // 3) 共有が使えないブラウザ：ファイルを保存
